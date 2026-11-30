@@ -53,15 +53,15 @@ select{font:inherit;padding:10px;border:1px solid #a9b690;border-radius:4px}
 }
 @media(max-width:440px){nav{flex-wrap:wrap;padding:12px 0}nav a{min-height:40px;display:inline-flex;align-items:center}}
 `;
-function page(title, content, status=200) {
-  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+' · Thiskicks</title>'+iconTag+'<style>'+brandCSS+css+guideCSS+'</style><body><nav data-language-switch>'+brandLink('Thiskicks')+'<div class="nav-links"><a href="/board">Pitch board</a><a href="/leaderboard" data-l10n="Earn tokens">Earn tokens</a><a href="https://balagan.live/wallet" data-l10n="Wallet">Wallet</a><a href="https://balagan.live">Balagan</a></div></nav><main>'+content+'</main><script src="https://balagan.live/locale.js" defer></script></body></html>',{
+function page(title, content, status=200, playerTitle=false) {
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title'+(playerTitle?' data-no-l10n':'')+'>'+esc(title)+' · Thiskicks</title>'+iconTag+'<style>'+brandCSS+css+guideCSS+'</style><body><nav data-language-switch>'+brandLink('Thiskicks')+'<div class="nav-links"><a href="/board">Pitch board</a><a href="/leaderboard" data-l10n="Earn tokens">Earn tokens</a><a href="https://balagan.live/wallet" data-l10n="Wallet">Wallet</a><a href="https://balagan.live">Balagan</a></div></nav><main>'+content+'</main><script src="https://balagan.live/locale.js" defer></script></body></html>',{
     status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff'}
   });
 }
 const error = (message,status) => page(message,'<h1>'+esc(message)+'</h1>'+link('Return to pitch board','/board'),status);
 const voteId = request => (request.headers.get('Cookie')||'').match(/(?:^|;\s*)__Host-thiskicks-guest=([a-f0-9-]{36})(?=;|$)/)?.[1];
 const form = (path, contents) => '<form method="post" action="'+path+'">'+contents+'</form>';
-const fmt = text => '<p class="copy">'+esc(text)+'</p>';
+const fmt = text => '<p class="copy" data-no-l10n>'+esc(text)+'</p>';
 async function actorKey(request,user) {
   if(user)return 'user:'+user.id;
   const bytes = new TextEncoder().encode(request.headers.get('CF-Connecting-IP') || 'local');
@@ -109,10 +109,10 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(settlePitchMonth(e
     const last=await db.prepare('SELECT month,results_json FROM thiskicks_reward_months ORDER BY month DESC LIMIT 1').first();
     const leaders=last?JSON.parse(last.results_json).filter(row=>row.rank===1):[];
     const lastResults = last ? '<h2>Last period closed · '+esc(last.month)+'</h2>'+
-      (leaders.length ? leaders.map(row=>'<article class="panel">'+badge(row.category)+'<h3><a href="'+route(row.id)+'">'+esc(row.title)+'</a></h3><p>First place · '+row.votes+' eligible votes</p>'+(row.category==='balagan'?'<p>Eligible for manual review as a Balagan game idea.</p>':'')+'</article>').join('')
+      (leaders.length ? leaders.map(row=>'<article class="panel">'+badge(row.category)+'<h3><a data-no-l10n href="'+route(row.id)+'">'+esc(row.title)+'</a></h3><p>First place · '+row.votes+' eligible votes</p>'+(row.category==='balagan'?'<p>Eligible for manual review as a Balagan game idea.</p>':'')+'</article>').join('')
       : '<p>No pitches qualified.</p>') : '';
     return page('Monthly pitch rewards','<h1>Pitch. Share. Earn.</h1><p>First pitch free, then 30 tokens to publish. Comments and voting are free.</p><p>Every month closes on the 1st at 02:00 UTC+3. Only pitches published and signed-in votes cast during that monthly period qualify. Self-votes and anonymous votes do not count toward rewards.</p><h2>Monthly token prizes</h2><p>1st: 350 · 2nd–3rd: 280 each · 4th–10th: 230 each · 11th–25th: 100 each · 26th–50th: 30 each.</p><p>One winning pitch per creator. Exact ties share the combined prizes of the tied positions, rounded down. Ties across 50th can produce more than 50 winners. Pitches need at least one eligible vote.</p><h2>Current standings</h2>'+
-      (rows.length?rows.map(row=>'<article class="panel"><strong>'+row.rank+' · '+row.votes+' votes · '+row.amount+' tokens if standings hold</strong>'+badge(row.category)+'<h3><a href="'+route(row.id)+'">'+esc(row.title)+'</a></h3></article>').join(''):'<p>No qualifying votes yet. Publish and share your pitch.</p>')+
+      (rows.length?rows.map(row=>'<article class="panel"><strong>'+row.rank+' · '+row.votes+' votes · '+row.amount+' tokens if standings hold</strong>'+badge(row.category)+'<h3><a data-no-l10n href="'+route(row.id)+'">'+esc(row.title)+'</a></h3></article>').join(''):'<p>No qualifying votes yet. Publish and share your pitch.</p>')+
       '<p>Rewards are credited to your Balagan wallet after the deadline. First-place pitches in For Balagan are reviewed manually as possible games.</p>'+lastResults+link('Browse pitches','/board'));
   }
   if(path==='/board'&&request.method==='GET'){
@@ -147,7 +147,7 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(settlePitchMonth(e
     const extra=results.length>count;
     const pitches=results.slice(0,count);
     if(reverse)pitches.reverse();
-    const rows=pitches.map(p=>'<article class="panel">'+badge(p.category)+'<h3><a href="'+route(p.id)+'">'+esc(p.title)+'</a></h3>'+fmt(p.body.slice(0,180))+'</article>').join('');
+    const rows=pitches.map(p=>'<article class="panel">'+badge(p.category)+'<h3><a data-no-l10n href="'+route(p.id)+'">'+esc(p.title)+'</a></h3>'+fmt(p.body.slice(0,180))+'</article>').join('');
     const pageUrl=(direction,pitch)=>{
       const params=new URLSearchParams({q:query,sort:oldest?'oldest':'newest'});
       if(isCategory(category))params.set('category',category);
@@ -328,5 +328,5 @@ export default {async scheduled(_event,env,ctx){ctx.waitUntil(settlePitchMonth(e
   const user=await gameUser(request,env,game);
   const comments=await db.prepare('SELECT author,body FROM thiskicks_comments WHERE pitch_id=? ORDER BY created_at DESC,id LIMIT 80').bind(id).all();
   const votes=await db.prepare('SELECT count(*) AS total FROM thiskicks_votes WHERE pitch_id=?').bind(id).first();
-  return page(pitch.title,badge(pitch.category)+'<h1>'+esc(pitch.title)+'</h1><div class="columns"><section class="panel">'+(pitch.image_key?'<img class="attachments" src="'+route(id)+'/image" alt="Pitch illustration">':'')+fmt(pitch.body)+form(route(id)+'/vote','<button>Vote · '+votes.total+'</button>')+'</section><aside class="panel"><h2>Comments</h2>'+form(route(id)+'/comment','<label for="comment">Comment as '+esc(user?.username??'anon')+'</label><textarea id="comment" name="comment" maxlength="400" required></textarea><button>Post comment</button>')+comments.results.map(row=>'<div><strong>'+esc(row.author)+'</strong>'+fmt(row.body)+'</div>').join('')+'</aside></div>');
+  return page(pitch.title,badge(pitch.category)+'<h1 data-no-l10n>'+esc(pitch.title)+'</h1><div class="columns"><section class="panel">'+(pitch.image_key?'<img class="attachments" src="'+route(id)+'/image" alt="Pitch illustration">':'')+fmt(pitch.body)+form(route(id)+'/vote','<button>Vote · '+votes.total+'</button>')+'</section><aside class="panel"><h2>Comments</h2>'+form(route(id)+'/comment','<label for="comment">Comment as '+esc(user?.username??'anon')+'</label><textarea id="comment" name="comment" maxlength="400" required></textarea><button>Post comment</button>')+comments.results.map(row=>'<div><strong data-no-l10n>'+esc(row.author)+'</strong>'+fmt(row.body)+'</div>').join('')+'</aside></div>',200,true);
 }};

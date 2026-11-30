@@ -54,7 +54,7 @@ select{font:inherit;padding:10px;border:1px solid #a9b690;border-radius:4px}
 @media(max-width:440px){nav{flex-wrap:wrap;padding:12px 0}nav a{min-height:40px;display:inline-flex;align-items:center}}
 `;
 function page(title, content, status=200) {
-  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+' · Thiskicks</title>'+iconTag+'<style>'+brandCSS+css+guideCSS+'</style><body><nav>'+brandLink('Thiskicks')+'<div class="nav-links"><a href="/board">Pitch board</a><a href="/leaderboard">Earn tokens</a><a href="https://balagan.live/wallet">Wallet</a><a href="https://balagan.live">Balagan</a></div></nav><main>'+content+'</main></body></html>',{
+  return new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+' · Thiskicks</title>'+iconTag+'<style>'+brandCSS+css+guideCSS+'</style><body><nav data-language-switch>'+brandLink('Thiskicks')+'<div class="nav-links"><a href="/board">Pitch board</a><a href="/leaderboard" data-l10n="Earn tokens">Earn tokens</a><a href="https://balagan.live/wallet" data-l10n="Wallet">Wallet</a><a href="https://balagan.live">Balagan</a></div></nav><main>'+content+'</main><script src="https://balagan.live/locale.js" defer></script></body></html>',{
     status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'same-origin','X-Content-Type-Options':'nosniff'}
   });
 }
